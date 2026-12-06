@@ -26,17 +26,42 @@
   }
 
   /* Painted always. The canvas draws over it when WebGL is available, and it
-     is the whole background when it is not. */
+     is the whole background when it is not.
+
+     Deliberately NOT a coloured gradient wash. The field is the one bold
+     thing on this page; the ground behind it is a material, not a second
+     light show. Deep void, fine grain so it reads as a surface rather than
+     flat black, and a neutral vignette so the field looks lit from within. */
   #ground {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    background:
-      radial-gradient(60% 50% at 18% 12%, rgba(107, 75, 255, 0.3), transparent 70%),
-      radial-gradient(50% 45% at 82% 36%, rgba(56, 216, 240, 0.2), transparent 72%),
-      radial-gradient(60% 55% at 50% 96%, rgba(255, 196, 107, 0.14), transparent 70%),
-      var(--deep);
+    background: var(--deep);
+  }
+
+  /* Neutral vignette. No hue — darkness only. */
+  #ground::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      135% 105% at 50% 42%,
+      transparent 52%,
+      rgba(0, 0, 0, 0.38) 100%
+    );
+  }
+
+  /* Film grain, one inline SVG turbulence, no network request. This is what
+     keeps the void from looking like a flat fill. */
+  #ground::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.16;
+    mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
   }
 </style>
 
@@ -391,7 +416,8 @@
         col = mix(col * 0.40, col, vShade);
         col = mix(col, vec3(1.0, 0.95, 0.85), vGlow * 0.45);
         // additive blending over tens of thousands of points saturates fast
-        alpha *= (0.12 + vShade * 0.26) / (1.0 + vBlur * 1.8);
+        // The ground is a neutral void now, so the field carries the light.
+        alpha *= (0.17 + vShade * 0.36) / (1.0 + vBlur * 1.8);
         gl_FragColor = vec4(col * (1.0 + vGlow * 0.7), alpha + vGlow * 0.10);
       }
     `;
