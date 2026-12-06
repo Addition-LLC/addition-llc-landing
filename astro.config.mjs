@@ -12,7 +12,7 @@ export default defineConfig({
 
   // adapter: vercel(),
   // adapter:
-  site: 'https://additionplus.ai',
+  site: 'https://additionplus.net',
 
   outDir: './dist',
 
@@ -33,8 +33,8 @@ export default defineConfig({
       allowedHosts: [
         'localhost', 
         '127.0.0.1', 
-        'additionplus.ai', 
-        'www.additionplus.ai'
+        'additionplus.net', 
+        'www.additionplus.net'
       ],
     }
   }

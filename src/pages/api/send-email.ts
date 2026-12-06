@@ -179,7 +179,7 @@ export const POST: APIRoute = async ({ request }) => {
     };
 
     const LOGO_URL =
-      import.meta.env.PUBLIC_LOGO_URL || "https://additionplus.ai/Logo.svg";
+      import.meta.env.PUBLIC_LOGO_URL || "https://additionplus.net/Logo.svg";
 
     const html = buildEmailHTML(values, LOGO_URL);
 
@@ -209,7 +209,7 @@ export const POST: APIRoute = async ({ request }) => {
     ].join("\n");
 
     const { error } = await resend.emails.send({
-      from: "Addition Forms <forms@additionplus.ai>",
+      from: "Addition Forms <forms@additionplus.net>",
       to: ["odolbiniyam@gmail.com"],
       replyTo: values.email || undefined,
       subject: `New Project: ${values.projectName || "Submission"}`,
