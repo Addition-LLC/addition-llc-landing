@@ -116,7 +116,7 @@ function buildEmailHTML(values: any, logoUrl: string) {
                   ${kv("Technical Requirements", dash(values.technicalRequirements))}
 
                   ${sectionHeading("Timeline & Ops")}
-                  ${kv("Timeline", "${timeline}")}
+                  ${kv("Timeline", timeline)}
                   ${kv("Maintenance Plan", dash(values.maintenancePlan))}
                   ${kv("User Training Required", ynPill(values.userTrainingRequired))}
                   ${kv("3rd-party Integration", ynPill(values.thirdPartyIntegration))}
@@ -130,7 +130,7 @@ function buildEmailHTML(values: any, logoUrl: string) {
                   ${kv("Loom Video", loomHTML)}
 
                   ${sectionHeading("Contact")}
-                  ${kv("Name / Contact", "${contactCombined}")}
+                  ${kv("Name / Contact", contactCombined)}
 
                 </table>
 
@@ -179,7 +179,7 @@ export const POST: APIRoute = async ({ request }) => {
     };
 
     const LOGO_URL =
-      import.meta.env.PUBLIC_LOGO_URL || "https://additionplus.ai/Logo.svg";
+      import.meta.env.PUBLIC_LOGO_URL || "https://additionplus.net/Logo.svg";
 
     const html = buildEmailHTML(values, LOGO_URL);
 
@@ -209,8 +209,8 @@ export const POST: APIRoute = async ({ request }) => {
     ].join("\n");
 
     const { error } = await resend.emails.send({
-      from: "Addition Forms <forms@additionplus.ai>",
-      to: ["odolbiniyam@gmail.com"],
+      from: "Addition Forms <forms@additionplus.net>",
+      to: [import.meta.env.FORM_RECIPIENT || "contact@additionplus.net"],
       replyTo: values.email || undefined,
       subject: `New Project: ${values.projectName || "Submission"}`,
       html,

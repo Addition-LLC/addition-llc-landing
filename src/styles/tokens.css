@@ -1,0 +1,111 @@
+/* Addition+ design tokens.
+   The world is dark; every surface where a visitor can act inverts to paper.
+   Spectrum colours appear only in the WebGL field and on focus/active states,
+   never as a text gradient. */
+
+:root {
+  --deep: #04060e;
+  --violet: #6b4bff;
+  --cyan: #38d8f0;
+  --gold: #ffc46b;
+  --mist: #c8cee0;
+  --mist-dim: #7c86a0;
+  --paper: #f2f4fa;
+  --ink: #0a0d18;
+  --ink-soft: #4a5168;
+  --rule: rgba(124, 134, 160, 0.18);
+
+  --display: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --body: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  --gutter-l: max(20px, env(safe-area-inset-left, 0px));
+  --gutter-r: max(20px, env(safe-area-inset-right, 0px));
+
+  /* Motion tokens. No hardcoded durations or easings in components. */
+  --dur-fast: 0.18s;
+  --dur-normal: 0.35s;
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+
+  color-scheme: dark;
+}
+
+.wrap {
+  max-width: 1180px;
+  margin-inline: auto;
+  padding-left: var(--gutter-l);
+  padding-right: var(--gutter-r);
+}
+
+/* Paper surfaces: the only light objects on the page, and the only places
+   where something happens when you press them. */
+.act {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  padding: 20px 20px 22px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 0;
+  border-radius: 3px;
+  text-align: left;
+  text-decoration: none;
+  font-family: var(--body);
+  cursor: pointer;
+  transition: transform var(--dur-normal) var(--ease-smooth),
+    box-shadow var(--dur-fast) ease;
+}
+
+.act::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, var(--violet), var(--cyan) 55%, var(--gold));
+  opacity: 0;
+  transition: opacity var(--dur-fast) ease;
+}
+
+.act:hover,
+.act:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 30px -12px rgba(56, 216, 240, 0.5);
+  outline: none;
+}
+
+.act:hover::before,
+.act:focus-visible::before {
+  opacity: 1;
+}
+
+.act:focus-visible {
+  box-shadow: 0 0 0 3px var(--cyan), 0 10px 30px -12px rgba(56, 216, 240, 0.5);
+}
+
+.act[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.act-name {
+  font-family: var(--display);
+  font-stretch: 110%;
+  font-weight: 700;
+  font-size: 1.04rem;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+
+.act-note {
+  font-size: 0.845rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .act {
+    transition: none;
+  }
+}

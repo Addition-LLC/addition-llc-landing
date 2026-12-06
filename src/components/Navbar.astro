@@ -1,13 +1,16 @@
 ---
 // FIX: Reordered the menu items and added a "Home" link.
+// Case studies and the team moved to /about when the homepage became doors
+// plus stations, so the old /#projects and /#team anchors point at sections
+// that are no longer there. Redirects for the old anchors are in
+// astro.config.mjs so inbound links still land somewhere real.
 const menuItems = [
-  { href: '/', label: 'Home' },
-  { href: '/#services', label: 'Services' },
-  { href: '/#projects', label: 'Case Studies' },
-  { href: '/#team', label: 'Team' },
-  { href: '/about', label: 'About us' },
-  { href: '/articles', label: 'Blog'},
-  { href: '/#contact', label: 'Contact' },
+  { href: '/#ai', label: 'Services' },
+  { href: '/#products', label: 'Our products' },
+  { href: '/about#projects', label: 'Case studies' },
+  { href: '/about#team', label: 'Team' },
+  { href: '/articles', label: 'Blog' },
+  { href: '/#talk', label: 'Talk to us' },
 ];
 
 const navButton = { href: '/requestQuote', label: 'Request a quote' };
@@ -21,9 +24,9 @@ const navButton = { href: '/requestQuote', label: 'Request a quote' };
     </a>
 
     <nav id="desktop-nav" class="hidden lg:flex items-center justify-center absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-      <div id="nav-indicator" class="absolute h-10 bg-blue-100 rounded-full transition-all duration-300 ease-out"></div>
+      <div id="nav-indicator" class="absolute h-10 bg-white/10 rounded-full transition-all duration-300 ease-out"></div>
       {menuItems.map(item => (
-        <a href={item.href} class="nav-link relative z-10 px-5 py-2 text-sm font-semibold leading-6 text-stone hover:text-blue-600 transition-colors duration-200">
+        <a href={item.href} class="nav-link relative z-10 px-5 py-2 text-sm font-semibold leading-6 text-[var(--mist-dim)] hover:text-[var(--paper)] transition-colors duration-200">
           {item.label}
         </a>
       ))}
@@ -32,14 +35,14 @@ const navButton = { href: '/requestQuote', label: 'Request a quote' };
     <div class="hidden lg:flex z-10">
       <a 
         href={navButton.href} 
-        class="rounded-full bg-blue-600 px-6 py-2.5 text-sm font-semibold text-white shadow-lg shadow-blue-500/20 hover:bg-blue-700 transition-all hover:scale-105"
+        class="rounded-sm bg-[var(--paper)] px-6 py-2.5 text-sm font-semibold text-[var(--ink)] hover:-translate-y-0.5 transition-transform"
       >
         {navButton.label}
       </a>
     </div>
 
     <div class="lg:hidden z-10">
-      <button id="menu-toggle" type="button" class="inline-flex items-center justify-center rounded-md text-stone h-10 w-10">
+      <button id="menu-toggle" type="button" class="inline-flex items-center justify-center rounded-md text-[var(--mist)] h-10 w-10">
         <span class="sr-only">Open main menu</span>
         <div class="space-y-1.5">
           <span class="block w-6 h-0.5 bg-stone transition-all duration-300 ease-out"></span>
@@ -53,7 +56,7 @@ const navButton = { href: '/requestQuote', label: 'Request a quote' };
 
   <div id="mobile-menu" class="fixed inset-0 z-40 hidden" role="dialog" aria-modal="true">
     <div id="mobile-menu-backdrop" class="fixed inset-0 bg-black/30 backdrop-blur-sm opacity-0 transition-opacity duration-300"></div>
-    <div id="mobile-menu-panel" class="fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-white p-6 transition-transform duration-300 translate-x-full">
+    <div id="mobile-menu-panel" class="fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-[var(--deep)] p-6 transition-transform duration-300 translate-x-full">
       <div class="flex items-center justify-between">
         <a href="/">
           <img class="h-8 w-auto" src="/Logo.svg" alt="Addition+ Logo">
@@ -67,11 +70,11 @@ const navButton = { href: '/requestQuote', label: 'Request a quote' };
         <div class="-my-6 divide-y divide-gray-500/10">
           <div class="space-y-2 py-6">
             {menuItems.map(item => (
-              <a href={item.href} class="nav-link -mx-3 block rounded-lg px-3 py-3 text-base font-semibold leading-7 text-stone hover:bg-gray-50">{item.label}</a>
+              <a href={item.href} class="nav-link -mx-3 block rounded-lg px-3 py-3 text-base font-semibold leading-7 text-[var(--mist)] hover:bg-white/5">{item.label}</a>
             ))}
           </div>
           <div class="py-6">
-            <a href={navButton.href} class="-mx-3 block rounded-lg px-3 py-4 text-base font-semibold leading-7 text-stone hover:bg-gray-50">{navButton.label}</a>
+            <a href={navButton.href} class="-mx-3 block rounded-lg px-3 py-4 text-base font-semibold leading-7 text-[var(--mist)] hover:bg-white/5">{navButton.label}</a>
           </div>
         </div>
       </div>
