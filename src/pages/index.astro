@@ -5,6 +5,10 @@ import services from '../components/Data/services.json';
 
 const CAL = import.meta.env.PUBLIC_CAL_LINK;
 const VAPI = import.meta.env.PUBLIC_VAPI_PUBLIC_KEY;
+// The chat agent needs a server key AND the /api/chat route, which is not
+// built yet. A door that scrolls to a section while claiming to be an agent
+// is worse than one that admits it is not ready.
+const CHAT = import.meta.env.ANTHROPIC_API_KEY;
 
 /* The four doors. Each stays visibly disabled until its integration has a key,
    rather than erroring when a visitor presses it. */
@@ -30,7 +34,7 @@ const doors = [
   {
     name: 'Chat with our agent',
     note: 'Type a question, get a straight answer, day or night.',
-    href: '#chat',
+    href: CHAT ? '#chat' : null,
     id: 'chat',
   },
 ];
