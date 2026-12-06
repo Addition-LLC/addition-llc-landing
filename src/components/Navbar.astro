@@ -1,13 +1,16 @@
 ---
 // FIX: Reordered the menu items and added a "Home" link.
+// Case studies and the team moved to /about when the homepage became doors
+// plus stations, so the old /#projects and /#team anchors point at sections
+// that are no longer there. Redirects for the old anchors are in
+// astro.config.mjs so inbound links still land somewhere real.
 const menuItems = [
-  { href: '/', label: 'Home' },
-  { href: '/#services', label: 'Services' },
-  { href: '/#projects', label: 'Case Studies' },
-  { href: '/#team', label: 'Team' },
-  { href: '/about', label: 'About us' },
-  { href: '/articles', label: 'Blog'},
-  { href: '/#contact', label: 'Contact' },
+  { href: '/#ai', label: 'Services' },
+  { href: '/#products', label: 'Our products' },
+  { href: '/about#projects', label: 'Case studies' },
+  { href: '/about#team', label: 'Team' },
+  { href: '/articles', label: 'Blog' },
+  { href: '/#talk', label: 'Talk to us' },
 ];
 
 const navButton = { href: '/requestQuote', label: 'Request a quote' };

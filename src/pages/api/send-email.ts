@@ -116,7 +116,7 @@ function buildEmailHTML(values: any, logoUrl: string) {
                   ${kv("Technical Requirements", dash(values.technicalRequirements))}
 
                   ${sectionHeading("Timeline & Ops")}
-                  ${kv("Timeline", "${timeline}")}
+                  ${kv("Timeline", timeline)}
                   ${kv("Maintenance Plan", dash(values.maintenancePlan))}
                   ${kv("User Training Required", ynPill(values.userTrainingRequired))}
                   ${kv("3rd-party Integration", ynPill(values.thirdPartyIntegration))}
@@ -130,7 +130,7 @@ function buildEmailHTML(values: any, logoUrl: string) {
                   ${kv("Loom Video", loomHTML)}
 
                   ${sectionHeading("Contact")}
-                  ${kv("Name / Contact", "${contactCombined}")}
+                  ${kv("Name / Contact", contactCombined)}
 
                 </table>
 
@@ -210,7 +210,7 @@ export const POST: APIRoute = async ({ request }) => {
 
     const { error } = await resend.emails.send({
       from: "Addition Forms <forms@additionplus.net>",
-      to: ["odolbiniyam@gmail.com"],
+      to: [import.meta.env.FORM_RECIPIENT || "contact@additionplus.net"],
       replyTo: values.email || undefined,
       subject: `New Project: ${values.projectName || "Submission"}`,
       html,

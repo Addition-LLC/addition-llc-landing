@@ -1,0 +1,540 @@
+---
+/**
+ * The substrate: one fixed WebGL field behind the whole document.
+ *
+ * Scroll drives a camera through five stations, and the field reorganises into
+ * the shape of each one: core, network, city, device, globe.
+ *
+ * It is decorative. Every word on the page lives in real DOM above it, so the
+ * document reads identically to a crawler, to an AI agent, and to anyone whose
+ * browser never starts the canvas at all.
+ */
+---
+
+<div id="ground" aria-hidden="true"></div>
+<canvas id="substrate" aria-hidden="true"></canvas>
+
+<style>
+  /* z-index 0, never negative: body has an opaque background, and a negative
+     z-index child paints behind it and is invisible. Content sits at 2+. */
+  #substrate {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* Painted always. The canvas draws over it when WebGL is available, and it
+     is the whole background when it is not. */
+  #ground {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(60% 50% at 18% 12%, rgba(107, 75, 255, 0.3), transparent 70%),
+      radial-gradient(50% 45% at 82% 36%, rgba(56, 216, 240, 0.2), transparent 72%),
+      radial-gradient(60% 55% at 50% 96%, rgba(255, 196, 107, 0.14), transparent 70%),
+      var(--deep);
+  }
+</style>
+
+<script>
+  import {
+    Scene,
+    PerspectiveCamera,
+    WebGLRenderer,
+    BufferGeometry,
+    BufferAttribute,
+    Points,
+    ShaderMaterial,
+    Color,
+    Vector3,
+    Sphere,
+    AdditiveBlending,
+  } from 'three';
+
+  const canvas = document.getElementById('substrate') as HTMLCanvasElement | null;
+  const anchors = Array.from(document.querySelectorAll<HTMLElement>('[data-anchor]'));
+
+  /* ---- fallback ladder ----
+     1. reduced motion overrides everything
+     2. low-end device or no WebGL
+     3. small screens get fewer points
+     Every rung shows identical content; only the decoration changes. */
+  const prefersReduced = () =>
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const lowEnd = () =>
+    typeof navigator !== 'undefined' &&
+    typeof navigator.hardwareConcurrency === 'number' &&
+    navigator.hardwareConcurrency <= 4;
+
+  function start(cv: HTMLCanvasElement) {
+    if (prefersReduced()) {
+      cv.hidden = true;
+      return;
+    }
+
+    let renderer: WebGLRenderer;
+    try {
+      renderer = new WebGLRenderer({ canvas: cv, antialias: false, alpha: true });
+    } catch (err) {
+      console.error('Addition+: no WebGL context, static ground shown.', err);
+      cv.hidden = true;
+      return;
+    }
+
+    let isSmall = window.matchMedia('(max-width: 820px)').matches;
+    const COUNT = lowEnd() || isSmall ? 14000 : 46000;
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSmall ? 1.5 : 2));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+    const FOV = 52;
+    const scene = new Scene();
+    const camera = new PerspectiveCamera(FOV, window.innerWidth / window.innerHeight, 0.1, 400);
+    camera.position.set(0, 0, 26);
+
+    /* ----------------------------------------------------------------
+       Five stations, one story: the core assembles, the network thinks,
+       structures get built, it ships to a device, it runs worldwide.
+       ---------------------------------------------------------------- */
+    const t0 = new Float32Array(COUNT * 3);
+    const t1 = new Float32Array(COUNT * 3);
+    const t2 = new Float32Array(COUNT * 3);
+    const t3 = new Float32Array(COUNT * 3);
+    const t4 = new Float32Array(COUNT * 3);
+    const sc = new Float32Array(COUNT * 3);
+    const rnd = new Float32Array(COUNT);
+    const flow = new Float32Array(COUNT);
+    const dly = new Float32Array(COUNT);
+
+    const GA = Math.PI * (3 - Math.sqrt(5));
+    const R = Math.random;
+
+    const unit = (): number[] => {
+      const u = R() * 2 - 1;
+      const a = R() * Math.PI * 2;
+      const s = Math.sqrt(Math.max(0, 1 - u * u));
+      return [s * Math.cos(a), u, s * Math.sin(a)];
+    };
+
+    // network: four layers of nodes, as rings so it reads in three dimensions
+    const LX = [-10.5, -3.7, 3.7, 10.5];
+    const LN = [6, 10, 10, 5];
+    const layers: number[][][] = [];
+    for (let L = 0; L < 4; L++) {
+      const ring: number[][] = [];
+      const rad = L === 0 || L === 3 ? 4.6 : 6.2;
+      for (let k = 0; k < LN[L]; k++) {
+        const a = (k / LN[L]) * Math.PI * 2 + L * 0.4;
+        ring.push([LX[L], Math.cos(a) * rad, Math.sin(a) * rad * 0.55]);
+      }
+      layers.push(ring);
+    }
+
+    // city
+    const blocks = Array.from({ length: 11 }, (_, b) => ({
+      x: ((b % 4) - 1.5) * 4.2 + (R() - 0.5) * 1.2,
+      z: (Math.floor(b / 4) - 1) * 5.0 + (R() - 0.5) * 1.2,
+      w: 2.0 + R() * 1.5,
+      d: 2.0 + R() * 1.5,
+      h: 2.8 + R() * 9.0,
+    }));
+
+    // globe
+    const GR = 7.4;
+    const arcs = Array.from({ length: 30 }, () => [unit(), unit()]);
+
+    for (let i = 0; i < COUNT; i++) {
+      const i3 = i * 3;
+      const f = i / COUNT;
+      rnd[i] = R();
+      flow[i] = R();
+
+      // core sphere, fibonacci so spacing is even
+      const y = 1 - f * 2;
+      const r = Math.sqrt(Math.max(0, 1 - y * y));
+      const th = GA * i;
+      const x0 = Math.cos(th) * r * 8.4;
+      const y0 = y * 8.4;
+      const z0 = Math.sin(th) * r * 8.4;
+      const jit = 1 + (R() - 0.5) * 0.05;
+      t0[i3] = x0 * jit;
+      t0[i3 + 1] = y0 * jit;
+      t0[i3 + 2] = z0 * jit;
+
+      // network: 42% nodes, 58% edges carrying pulses
+      if (f < 0.42) {
+        const ring = layers[Math.min(3, (R() * 4) | 0)];
+        const nd = ring[(R() * ring.length) | 0];
+        t1[i3] = nd[0] + (R() - 0.5) * 0.85;
+        t1[i3 + 1] = nd[1] + (R() - 0.5) * 0.85;
+        t1[i3 + 2] = nd[2] + (R() - 0.5) * 0.85;
+        flow[i] = -1; // nodes do not pulse
+      } else {
+        const la = (R() * 3) | 0;
+        const A = layers[la][(R() * layers[la].length) | 0];
+        const B = layers[la + 1][(R() * layers[la + 1].length) | 0];
+        const t = R();
+        // integer part is a per-edge phase, so edges pulse out of sync instead
+        // of every connection firing on the same beat and saturating to white
+        flow[i] = ((R() * 24) | 0) + t;
+        t1[i3] = A[0] + (B[0] - A[0]) * t;
+        t1[i3 + 1] = A[1] + (B[1] - A[1]) * t + Math.sin(t * Math.PI) * 0.7;
+        t1[i3 + 2] = A[2] + (B[2] - A[2]) * t;
+      }
+
+      // city: faces weighted by AREA, or a small roof gets as many points as a
+      // tall wall and renders as a bright line above sparse haze
+      if (f < 0.86) {
+        const bl = blocks[(R() * blocks.length) | 0];
+        const hw = bl.w / 2;
+        const hd = bl.d / 2;
+        const aX = bl.d * bl.h;
+        const aZ = bl.w * bl.h;
+        const aR = bl.w * bl.d;
+        const pick = R() * (2 * aX + 2 * aZ + aR);
+        let px: number;
+        let pz: number;
+        let py = R() * bl.h;
+        if (pick < aX) {
+          px = bl.x - hw;
+          pz = bl.z + (R() - 0.5) * bl.d;
+        } else if (pick < 2 * aX) {
+          px = bl.x + hw;
+          pz = bl.z + (R() - 0.5) * bl.d;
+        } else if (pick < 2 * aX + aZ) {
+          px = bl.x + (R() - 0.5) * bl.w;
+          pz = bl.z - hd;
+        } else if (pick < 2 * aX + 2 * aZ) {
+          px = bl.x + (R() - 0.5) * bl.w;
+          pz = bl.z + hd;
+        } else {
+          px = bl.x + (R() - 0.5) * bl.w;
+          pz = bl.z + (R() - 0.5) * bl.d;
+          py = bl.h;
+        }
+        t2[i3] = px;
+        t2[i3 + 1] = py - 6.5;
+        t2[i3 + 2] = pz;
+      } else {
+        t2[i3] = (R() - 0.5) * 22;
+        t2[i3 + 1] = -6.5;
+        t2[i3 + 2] = (R() - 0.5) * 16;
+      }
+
+      // device: rim, screen rows, back shell
+      const DW = 7.4;
+      const DH = 15.0;
+      const HW = DW / 2;
+      const HH = DH / 2;
+      const RAD = 1.5;
+      if (f < 0.3) {
+        const ea = R() * Math.PI * 2;
+        const cx = Math.max(-HW + RAD, Math.min(HW - RAD, Math.cos(ea) * HW * 1.6));
+        const cy = Math.max(-HH + RAD, Math.min(HH - RAD, Math.sin(ea) * HH * 1.6));
+        const k2 = Math.atan2(cy, cx);
+        t3[i3] = cx + Math.cos(k2) * RAD * 0.2;
+        t3[i3 + 1] = cy + Math.sin(k2) * RAD * 0.2;
+        t3[i3 + 2] = (R() - 0.5) * 1.1;
+      } else if (f < 0.85) {
+        const row = (R() * 13) | 0;
+        const wFrac = row === 0 ? 0.82 : 0.3 + R() * 0.55;
+        t3[i3] = (R() - 0.5) * (DW - 1.6) * wFrac;
+        t3[i3 + 1] = HH - 2.0 - row * 1.0 + (R() - 0.5) * 0.3;
+        t3[i3 + 2] = 0.55;
+      } else {
+        t3[i3] = (R() - 0.5) * (DW - 0.9);
+        t3[i3 + 1] = (R() - 0.5) * (DH - 0.9);
+        t3[i3 + 2] = -0.55;
+      }
+
+      // globe plus great-circle arcs
+      if (f < 0.64) {
+        const yy = 1 - (f / 0.64) * 2;
+        const rr = Math.sqrt(Math.max(0, 1 - yy * yy));
+        const tt = GA * i;
+        t4[i3] = Math.cos(tt) * rr * GR;
+        t4[i3 + 1] = yy * GR;
+        t4[i3 + 2] = Math.sin(tt) * rr * GR;
+      } else {
+        const pair = arcs[(R() * arcs.length) | 0];
+        const A2 = pair[0];
+        const B2 = pair[1];
+        const s = R();
+        flow[i] = ((R() * 24) | 0) + s;
+        const mx = A2[0] + (B2[0] - A2[0]) * s;
+        const my = A2[1] + (B2[1] - A2[1]) * s;
+        const mz = A2[2] + (B2[2] - A2[2]) * s;
+        const ln = Math.sqrt(mx * mx + my * my + mz * mz) || 1;
+        const lift = GR + Math.sin(s * Math.PI) * 3.4;
+        t4[i3] = (mx / ln) * lift;
+        t4[i3 + 1] = (my / ln) * lift;
+        t4[i3 + 2] = (mz / ln) * lift;
+      }
+
+      /* Formation: contract, do not condense out of noise.
+         Each point starts far out on the SAME ray as its place on the core, so
+         the sphere shrinks into being already ordered. Random start positions
+         are what make a formation read as visual noise. */
+      const blow = 3.2 + rnd[i] * 0.7;
+      sc[i3] = x0 * blow;
+      sc[i3 + 1] = y0 * blow;
+      sc[i3 + 2] = z0 * blow;
+
+      // delay sweeps around Y like a radar pass, with a slight pole bias
+      const sweep = (Math.atan2(z0, x0) + Math.PI) / (Math.PI * 2);
+      dly[i] = sweep * 0.46 + ((y0 / 8.4 + 1) * 0.5) * 0.1 + R() * 0.015;
+    }
+
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(t0.slice(), 3));
+    geo.setAttribute('aT0', new BufferAttribute(t0, 3));
+    geo.setAttribute('aT1', new BufferAttribute(t1, 3));
+    geo.setAttribute('aT2', new BufferAttribute(t2, 3));
+    geo.setAttribute('aT3', new BufferAttribute(t3, 3));
+    geo.setAttribute('aT4', new BufferAttribute(t4, 3));
+    geo.setAttribute('aScatter', new BufferAttribute(sc, 3));
+    geo.setAttribute('aRnd', new BufferAttribute(rnd, 1));
+    geo.setAttribute('aFlow', new BufferAttribute(flow, 1));
+    geo.setAttribute('aDelay', new BufferAttribute(dly, 1));
+    geo.boundingSphere = new Sphere(new Vector3(0, 0, 0), 60);
+
+    const uniforms = {
+      uProg: { value: 0 },
+      uIntro: { value: 0 },
+      uTime: { value: 0 },
+      uSize: { value: isSmall ? 1.9 : 2.3 },
+      uPointer: { value: new Vector3(999, 999, 0) },
+      uPush: { value: 0 },
+      uFocus: { value: 26 },
+      uViolet: { value: new Color('#6B4BFF') },
+      uCyan: { value: new Color('#38D8F0') },
+      uGold: { value: new Color('#FFC46B') },
+    };
+
+    const vert = `
+      attribute vec3 aT0; attribute vec3 aT1; attribute vec3 aT2;
+      attribute vec3 aT3; attribute vec3 aT4; attribute vec3 aScatter;
+      attribute float aRnd; attribute float aFlow; attribute float aDelay;
+      uniform float uProg; uniform float uIntro; uniform float uTime; uniform float uSize;
+      uniform vec3 uPointer; uniform float uPush; uniform float uFocus;
+      varying float vShade; varying float vRnd; varying float vGlow; varying float vBlur;
+
+      float ease(float t){ t = clamp(t, 0.0, 1.0); return t*t*(3.0-2.0*t); }
+
+      void main(){
+        vec3 p = aT0;
+        p = mix(p, aT1, ease(uProg - 0.0));
+        p = mix(p, aT2, ease(uProg - 1.0));
+        p = mix(p, aT3, ease(uProg - 2.0));
+        p = mix(p, aT4, ease(uProg - 3.0));
+
+        // Coherent drift: neighbours move together, so structures stay sharp.
+        // Per-point random drift blurs every edge into fuzz.
+        float dn = uTime * 0.22;
+        p += vec3(sin(p.y * 0.34 + dn), cos(p.z * 0.31 + dn * 1.1), sin(p.x * 0.29 + dn * 0.9)) * 0.085;
+
+        float li = clamp((uIntro - aDelay) / max(1.0 - aDelay, 0.001), 0.0, 1.0);
+        li = ease(li);
+        float ang = (1.0 - li) * 2.4;
+        float ca = cos(ang), sa = sin(ang);
+        vec3 st = vec3(aScatter.x*ca - aScatter.z*sa, aScatter.y, aScatter.x*sa + aScatter.z*ca);
+        p = mix(st, p, li);
+
+        // Pointer: points near the cursor are nudged aside, nothing more.
+        vec2 pd = p.xy - uPointer.xy;
+        float pr = length(pd) + 0.001;
+        float bell = exp(-pr * pr / 46.0) * uPush;
+        p.xy += (pd / pr) * bell * 1.5;
+
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        float dist = -mv.z;
+        vShade = clamp(1.0 - (dist - 8.0) / 46.0, 0.0, 1.0);
+        vRnd = aRnd;
+
+        float wNet = max(0.0, 1.0 - abs(uProg - 1.0));
+        float wArc = max(0.0, 1.0 - abs(uProg - 4.0));
+        float onFlow = step(0.0, aFlow);
+        float fT = fract(aFlow);
+        float fPh = floor(max(aFlow, 0.0)) / 24.0;
+        float w = fract(fT - uTime * 0.33 + fPh);
+        vGlow = exp(-w * w * 55.0) * max(wNet, wArc) * onFlow;
+
+        // Narrow depth of field: only distant points soften, so the structure
+        // itself stays sharp instead of everything reading as bokeh.
+        vBlur = clamp(abs(dist - uFocus) / 44.0, 0.0, 1.0);
+        gl_PointSize = uSize * (34.0 / max(dist, 1.0)) * (0.6 + aRnd * 0.7) * (1.0 + vBlur * 1.1 + vGlow * 0.7);
+        gl_Position = projectionMatrix * mv;
+      }
+    `;
+
+    /* No precision qualifier in the fragment shader: three.js prepends
+       `precision highp float` to BOTH shaders. Declaring mediump here makes a
+       shared uniform highp in one and mediump in the other, the program fails
+       to link, and every draw call becomes a silent no-op. */
+    const frag = `
+      uniform vec3 uViolet; uniform vec3 uCyan; uniform vec3 uGold;
+      uniform float uProg; uniform float uTime;
+      varying float vShade; varying float vRnd; varying float vGlow; varying float vBlur;
+      void main(){
+        vec2 c = gl_PointCoord - 0.5;
+        float d2 = dot(c, c);
+        if (d2 > 0.25) discard;
+        float alpha = exp(-d2 * (30.0 - vBlur * 16.0));
+        float h = fract(vRnd * 0.73 + uProg * 0.17 + uTime * 0.016);
+        vec3 col = h < 0.5 ? mix(uViolet, uCyan, h * 2.0) : mix(uCyan, uGold, (h - 0.5) * 2.0);
+        col = mix(col * 0.40, col, vShade);
+        col = mix(col, vec3(1.0, 0.95, 0.85), vGlow * 0.45);
+        // additive blending over tens of thousands of points saturates fast
+        alpha *= (0.12 + vShade * 0.26) / (1.0 + vBlur * 1.8);
+        gl_FragColor = vec4(col * (1.0 + vGlow * 0.7), alpha + vGlow * 0.10);
+      }
+    `;
+
+    const points = new Points(
+      geo,
+      new ShaderMaterial({
+        uniforms,
+        vertexShader: vert,
+        fragmentShader: frag,
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        blending: AdditiveBlending,
+      })
+    );
+    points.frustumCulled = false;
+    scene.add(points);
+
+    /* ---- scroll to station, anchored to the real sections ---- */
+    let centers: number[] = [];
+    const measure = () => {
+      centers = anchors.map((el) => {
+        const r = el.getBoundingClientRect();
+        return r.top + window.scrollY + r.height / 2;
+      });
+    };
+
+    const targetProgress = () => {
+      if (centers.length < 2) return 0;
+      const y = window.scrollY + window.innerHeight / 2;
+      const last = centers.length - 1;
+      if (y <= centers[0]) return 0;
+      if (y >= centers[last]) return last;
+      for (let i = 0; i < last; i++) {
+        if (y >= centers[i] && y < centers[i + 1]) {
+          return i + (y - centers[i]) / (centers[i + 1] - centers[i] || 1);
+        }
+      }
+      return 0;
+    };
+
+    // Viewing angle, camera height and distance per station. The city needs to
+    // be looked down on or the towers read as flat smears.
+    const ROT = [0.0, 0.3, 0.55, 0.06, 0.7];
+    const CAMY = [0.0, 0.6, 5.2, 0.4, 1.4];
+    const CAMZ = [26.0, 25.0, 20.5, 24.0, 25.0];
+
+    let prog = 0;
+    let progVel = 0;
+    let intro = 0;
+    let push = 0;
+    let pushTarget = 0;
+    let hasPointer = false;
+    const ptr = { x: 0, y: 0 };
+    const ptrTarget = { x: 0, y: 0 };
+    let fieldX = isSmall ? 0 : 7.5;
+    const started = performance.now();
+
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        ptrTarget.x = (e.clientX / window.innerWidth - 0.5) * 2;
+        ptrTarget.y = (e.clientY / window.innerHeight - 0.5) * 2;
+        hasPointer = true;
+        pushTarget = 1;
+      },
+      { passive: true }
+    );
+
+    window.addEventListener(
+      'pointerleave',
+      () => {
+        pushTarget = 0;
+        hasPointer = false;
+      },
+      { passive: true }
+    );
+
+    window.addEventListener(
+      'resize',
+      () => {
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        isSmall = window.matchMedia('(max-width: 820px)').matches;
+        fieldX = isSmall ? 0 : 7.5;
+        measure();
+      },
+      { passive: true }
+    );
+
+    measure();
+
+    const frame = (now: number) => {
+      const t = (now - started) / 1000;
+      uniforms.uTime.value = t;
+
+      intro += (1 - intro) * 0.028;
+      uniforms.uIntro.value = intro;
+
+      // damped spring: stations overshoot a touch, then settle
+      const tp = Math.min(targetProgress(), 4);
+      progVel += (tp - prog) * 0.055;
+      progVel *= 0.8;
+      prog += progVel;
+      uniforms.uProg.value = prog;
+
+      ptr.x += (ptrTarget.x - ptr.x) * 0.035;
+      ptr.y += (ptrTarget.y - ptr.y) * 0.035;
+      push += (pushTarget - push) * 0.045;
+      uniforms.uPush.value = push;
+
+      const ri = Math.min(3, Math.floor(prog));
+      const rf = Math.max(0, Math.min(1, prog - ri));
+      const baseRot = ROT[ri] + (ROT[ri + 1] - ROT[ri]) * rf;
+
+      points.position.x = fieldX;
+      camera.position.z = CAMZ[ri] + (CAMZ[ri + 1] - CAMZ[ri]) * rf + (1 - intro) * 7;
+      camera.position.y = CAMY[ri] + (CAMY[ri + 1] - CAMY[ri]) * rf + Math.sin(t * 0.13) * 0.4;
+      camera.lookAt(fieldX * 0.45, 0, 0);
+      uniforms.uFocus.value = camera.position.z;
+
+      if (hasPointer) {
+        const hh = Math.tan(((FOV / 2) * Math.PI) / 180) * camera.position.z;
+        const hw = hh * camera.aspect;
+        uniforms.uPointer.value.set(ptr.x * hw + fieldX * 0.45 - fieldX, -ptr.y * hh, 0);
+      } else {
+        uniforms.uPointer.value.set(999, 999, 0);
+      }
+
+      points.rotation.y = baseRot + t * 0.03 + ptr.x * 0.2;
+      points.rotation.x = ptr.y * 0.12 + Math.sin(t * 0.17) * 0.04;
+
+      renderer.render(scene, camera);
+      requestAnimationFrame(frame);
+    };
+
+    requestAnimationFrame(frame);
+
+    if (document.fonts && document.fonts.ready) void document.fonts.ready.then(measure);
+    window.setTimeout(measure, 1200);
+  }
+
+  if (canvas) start(canvas);
+</script>

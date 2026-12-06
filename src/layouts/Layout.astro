@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css";
+import "../styles/tokens.css";
 import Navbar from '../components/Navbar.astro';
 import Footer from '../components/Footer.astro';
 import { ViewTransitions } from 'astro:transitions';
@@ -45,7 +46,10 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     <meta name="theme-color" content="#2563eb"> {/* Blue-600 */}
 
     <!-- ============== FONT IMPORTS ============== -->
-    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
+    <!-- One superfamily, width as the contrast axis: Expanded for display, normal for body. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
     
     <!-- ============== OPEN GRAPH (FOR FACEBOOK, LINKEDIN, ETC.) ============== -->
     <meta property="og:title" content={title} />
@@ -100,9 +104,13 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
         "addressCountry": "US"
       },
       "sameAs": [
-        "https://www.linkedin.com/company/additionplus-technologies/", // Replace with your actual social links
-        "https://twitter.com/YourHandle",
-        "https://www.facebook.com/YourPage"
+        "https://www.linkedin.com/company/additionplus-technologies/"
+      ],
+      "makesOffer": [
+        { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "AI & Automation Solutions", "serviceType": "AI and workflow automation" } },
+        { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Custom Software & Web Applications", "serviceType": "Custom software development" } },
+        { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Mobile App Development", "serviceType": "Mobile application development" } },
+        { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Cloud & IT Infrastructure", "serviceType": "Cloud migration and DevOps" } }
       ],
       "description": "Addition+ delivers innovative digital solutions designed to help businesses grow, automate processes, and scale with confidence. Our core services include AI-powered solutions, custom software, mobile apps, and cloud infrastructure support."
     }
@@ -130,7 +138,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
     </script>
   </head>
 
-  <body class="bg-white dark:bg-slate-900 font-SpaceGrotesk transition-colors duration-300">
+  <body>
     <Navbar />
     <slot />
     <Footer/>
