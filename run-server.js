@@ -8,4 +8,8 @@ const base = '/';
 app.use(base, express.static('dist/client/'));
 app.use(ssrHandler);
 
-app.listen(7000, ()=> console.log('Server started on port 3000'));
+// Port comes from the environment so the server does not need an uncommitted
+// local edit to run where nginx expects it. The default matches the existing
+// nginx upstream on this host.
+const port = Number(process.env.PORT) || 5000;
+app.listen(port, () => console.log(`Server started on port ${port}`));

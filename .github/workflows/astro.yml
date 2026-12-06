@@ -100,6 +100,12 @@ jobs:
 
             # Restart or start the Astro.js app
             echo "🚀 Restarting PM2 process..."
-            pm2 restart addition || pm2 start "npm run dev" --name addition -- start
+            # The registered pm2 process is named "additionplus", not "addition",
+            # so the old restart never matched and always fell through to the
+            # fallback — which started `astro dev`, a development server, as the
+            # production site. Serve the build instead.
+            pm2 restart additionplus --update-env \
+              || pm2 start run-server.js --name additionplus
+            pm2 save
 
             echo "✅ Successfully Deployed additionplus landing page"
