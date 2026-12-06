@@ -1,177 +1,348 @@
 ---
-// No server-side code is needed here. 
-// The form will post to the API route.
+/**
+ * Project brief form.
+ *
+ * Every name= attribute here is read by /api/send-email. Renaming one silently
+ * drops that field from the enquiry email, so they stay exactly as they are.
+ */
+const projectTypes = [
+  'Landing Page',
+  'Web Application',
+  'Mobile App',
+  'AI & Automation',
+  'API Development',
+  'E-commerce Platform',
+  'CRM',
+  'CMS',
+  'Other',
+];
+const slug = (s: string) => s.toLowerCase().replace(/ /g, '-').replace(/&/g, 'and');
 ---
-<div class="min-h-screen bg-slate-900 text-white py-16 px-4 sm:px-6 lg:px-8 font-SpaceGrotesk hero-background">
-  <style>
-    .hero-background {
-      background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-      background-size: 2rem 2rem;
-    }
-    /* Custom checkbox styles for dark theme */
-    .custom-checkbox {
-      appearance: none;
-      background-color: transparent;
-      border: 2px solid #475569;
-      border-radius: 0.375rem;
-      width: 1.25rem;
-      height: 1.25rem;
-      cursor: pointer;
-      position: relative;
-      transition: all 0.2s ease-in-out;
-    }
-    .custom-checkbox:checked {
-      background-color: #3b82f6;
-      border-color: #3b82f6;
-    }
-    .custom-checkbox:checked::after {
-      content: '✓';
-      font-size: 0.875rem;
-      color: white;
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-    }
-    .custom-checkbox:focus {
-      outline: 2px solid transparent;
-      outline-offset: 2px;
-      box-shadow: 0 0 0 2px #1e293b, 0 0 0 4px #3b82f6;
-    }
-  </style>
 
-  <div class="max-w-4xl mx-auto">
-    <div class="flex justify-center mb-12">
-    </div>
+<div class="ground" aria-hidden="true"></div>
 
-    <div class="text-center mb-12">
-      <h1 class="text-4xl font-bold text-slate-100">Let's Build Your Vision</h1>
-      <p class="mt-4 text-lg text-slate-400 max-w-2xl mx-auto">
-        This form helps us understand your project's scope and goals. The more detail you provide, the better we can tailor our proposal to your needs.
-      </p>
-    </div>
-
-    <form id="req-form" method="POST" action="/api/send-email" class="bg-slate-800/50 backdrop-blur-lg border border-slate-700 shadow-2xl shadow-blue-500/10 rounded-2xl p-8 sm:p-10 space-y-8">
-      
-      <fieldset class="space-y-6 border-b border-slate-700 pb-8">
-        <legend class="text-xl font-semibold text-white">Project Overview</legend>
-        
-        <div>
-          <label for="email" class="block text-sm font-medium text-slate-300 mb-2">
-            Your Email <span class="text-red-400">*</span>
-          </label>
-          <input type="email" name="email" id="email" required class="mt-1 block w-full bg-slate-700/50 border border-slate-600 text-white rounded-md shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:text-sm h-12 px-4" placeholder="your@email.com" />
-        </div>
-
-        <div>
-          <label for="projectName" class="block text-sm font-medium text-slate-300 mb-2">
-            Project / Company Name
-          </label>
-          <input type="text" name="projectName" id="projectName" class="mt-1 block w-full bg-slate-700/50 border border-slate-600 text-white rounded-md shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:text-sm h-12 px-4" placeholder="e.g., Innovate Inc." />
-        </div>
-
-        <div>
-          <label for="projectDescription" class="block text-sm font-medium text-slate-300 mb-2">
-            Describe the project
-          </label>
-          <textarea name="projectDescription" id="projectDescription" rows="5" class="mt-1 block w-full bg-slate-700/50 border border-slate-600 text-white rounded-md shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:text-sm p-4" placeholder="Please provide as much detail as possible about your project requirements..."></textarea>
-        </div>
-
-        <div>
-            <label for="projectType" class="block text-sm font-medium text-slate-300 mb-3">Project Type</label>
-            <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-4">
-              {['Landing Page', 'Web Application', 'Mobile App', 'AI & Automation', 'API Development', 'E-commerce Platform', 'CRM', 'CMS', 'Other'].map(type => (
-                <div class="flex items-center">
-                  <input type="checkbox" name="projectType" id={type.toLowerCase().replace(/ /g, '-')} value={type} class="custom-checkbox mr-3">
-                  <label for={type.toLowerCase().replace(/ /g, '-')} class="text-sm text-slate-300">{type}</label>
-                </div>
-              ))}
-            </div>
-        </div>
-      </fieldset>
-
-      <fieldset class="space-y-6 border-b border-slate-700 pb-8">
-        <legend class="text-xl font-semibold text-white">Technical Details (Optional)</legend>
-        
-        <div>
-          <label for="features" class="block text-sm font-medium text-slate-300 mb-2">Key Features</label>
-          <input type="text" name="features" id="features" class="mt-1 block w-full bg-slate-700/50 border border-slate-600 text-white rounded-md shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:text-sm h-12 px-4" placeholder="e.g., User authentication, dashboard, payments" />
-        </div>
-
-        <div>
-          <label for="preferredTechStack" class="block text-sm font-medium text-slate-300 mb-2">Preferred Tech Stack</label>
-          <input type="text" name="preferredTechStack" id="preferredTechStack" class="mt-1 block w-full bg-slate-700/50 border border-slate-600 text-white rounded-md shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:text-sm h-12 px-4" placeholder="e.g., React, Node.js, Python, etc." />
-        </div>
-
-        <div>
-          <label for="thirdPartyIntegration" class="block text-sm font-medium text-slate-300 mb-2">Third-party Integrations</label>
-          <input type="text" name="thirdPartyServices" id="thirdPartyServices" class="mt-1 block w-full bg-slate-700/50 border border-slate-600 text-white rounded-md shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:text-sm h-12 px-4" placeholder="e.g., Stripe, Google Maps, Twilio" />
-        </div>
-      </fieldset>
-
-      <fieldset class="space-y-6">
-        <legend class="text-xl font-semibold text-white">Your Contact Information</legend>
-        <div>
-          <label for="contactName" class="block text-sm font-medium text-slate-300 mb-2">Contact Name</label>
-          <input type="text" name="contactName" id="contactName" class="mt-1 block w-full bg-slate-700/50 border border-slate-600 text-white rounded-md shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:text-sm h-12 px-4" placeholder="Enter your name" />
-        </div>
-
-        <div>
-          <label for="contactInfo" class="block text-sm font-medium text-slate-300 mb-2">Contact Info</label>
-          <input type="text" name="contactInfo" id="contactInfo" class="mt-1 block w-full bg-slate-700/50 border border-slate-600 text-white rounded-md shadow-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500 sm:text-sm h-12 px-4" placeholder="Phone number or other contact method" />
-        </div>
-      </fieldset>
-
-      <div class="pt-6">
-        <div id="form-status" class="text-center text-sm text-slate-400 mb-4 h-5"></div>
-        <button type="submit" class="w-full rounded-lg bg-blue-600 px-8 py-4 text-lg font-semibold text-white transition-all duration-300 hover:bg-blue-700 hover:shadow-lg hover:shadow-blue-500/30 hover:-translate-y-0.5">
-          Submit Project Requirements
-        </button>
-      </div>
-    </form>
-
-    <p class="text-center text-sm text-slate-500 mt-8">
-      We respect your privacy. The information you provide will only be used to prepare your project proposal.
+<div class="shell wrap">
+  <header class="head">
+    <h1>Tell us what needs to work.</h1>
+    <p class="lede">
+      The more detail you give us, the more specific our answer can be. Nothing
+      here is required except an email address — send what you have.
     </p>
-  </div>
+  </header>
+
+  <form id="req-form" method="POST" action="/api/send-email" class="card">
+    <fieldset>
+      <legend>Project overview</legend>
+
+      <div class="field">
+        <label for="email">Your email <span class="req">required</span></label>
+        <input type="email" name="email" id="email" required placeholder="you@company.com" />
+      </div>
+
+      <div class="field">
+        <label for="projectName">Project or company name</label>
+        <input type="text" name="projectName" id="projectName" placeholder="Innovate Inc." />
+      </div>
+
+      <div class="field">
+        <label for="projectDescription">Describe the project</label>
+        <textarea
+          name="projectDescription"
+          id="projectDescription"
+          rows="5"
+          placeholder="What should exist at the end, and what does it need to do?"></textarea>
+      </div>
+
+      <div class="field">
+        <span class="label-as-text">Project type</span>
+        <div class="checks">
+          {
+            projectTypes.map((t) => (
+              <div class="check">
+                <input type="checkbox" name="projectType" id={slug(t)} value={t} />
+                <label for={slug(t)}>{t}</label>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Technical detail</legend>
+
+      <div class="field">
+        <label for="features">Key features</label>
+        <input
+          type="text"
+          name="features"
+          id="features"
+          placeholder="User accounts, dashboard, payments"
+        />
+      </div>
+
+      <div class="field">
+        <label for="preferredTechStack">Preferred stack, if you have one</label>
+        <input
+          type="text"
+          name="preferredTechStack"
+          id="preferredTechStack"
+          placeholder="React, Node, Python — or no preference"
+        />
+      </div>
+
+      <div class="field">
+        <label for="thirdPartyServices">Third-party services to integrate</label>
+        <input
+          type="text"
+          name="thirdPartyServices"
+          id="thirdPartyServices"
+          placeholder="Stripe, Google Maps, Twilio"
+        />
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>How we reach you</legend>
+
+      <div class="field">
+        <label for="contactName">Your name</label>
+        <input type="text" name="contactName" id="contactName" placeholder="Full name" />
+      </div>
+
+      <div class="field">
+        <label for="contactInfo">Phone or another way to reach you</label>
+        <input type="text" name="contactInfo" id="contactInfo" placeholder="Optional" />
+      </div>
+    </fieldset>
+
+    <div class="submit-row">
+      <p id="form-status" class="status" role="status" aria-live="polite"></p>
+      <button type="submit" class="act submit">
+        <span class="act-name">Send the brief</span>
+        <span class="act-note">We reply within two business days.</span>
+      </button>
+    </div>
+  </form>
+
+  <p class="foot">
+    We use what you send here to prepare your proposal. Nothing else.
+  </p>
 </div>
 
+<style>
+  /* Same ground as the homepage, without the WebGL field: a form is a place to
+     work, not a place to be impressed. */
+  .ground {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--deep);
+  }
+  .ground::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(135% 105% at 50% 35%, transparent 55%, rgba(0, 0, 0, 0.4) 100%);
+  }
+  .ground::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0.16;
+    mix-blend-mode: soft-light;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+  }
+
+  .shell {
+    position: relative;
+    z-index: 2;
+    padding-block: clamp(56px, 10vh, 104px) 70px;
+    max-width: 760px;
+  }
+
+  .head { margin-bottom: 36px; }
+
+  h1 {
+    font-family: var(--display);
+    font-stretch: 125%;
+    font-weight: 800;
+    font-size: clamp(2.1rem, 5.4vw, 3.4rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--paper);
+    margin: 0 0 16px;
+    text-wrap: balance;
+  }
+
+  .lede {
+    font-size: 1.02rem;
+    line-height: 1.55;
+    color: var(--mist);
+    max-width: 52ch;
+    margin: 0;
+  }
+
+  /* Squared edges and a hairline, matching the rest of the system. No
+     rounded-2xl card, no tinted shadow. */
+  .card {
+    background: rgba(8, 11, 24, 0.72);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: clamp(22px, 4vw, 38px);
+    display: grid;
+    gap: 34px;
+  }
+
+  fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 20px; }
+
+  legend {
+    font-family: var(--display);
+    font-stretch: 112%;
+    font-weight: 700;
+    font-size: 1.12rem;
+    letter-spacing: -0.015em;
+    color: var(--paper);
+    padding: 0 0 4px;
+    border-bottom: 1px solid var(--rule);
+    width: 100%;
+  }
+
+  .field { display: grid; gap: 8px; min-width: 0; }
+
+  label,
+  .label-as-text {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--mist);
+  }
+
+  .req { color: var(--gold); font-weight: 400; font-size: 0.8rem; }
+
+  input[type='text'],
+  input[type='email'],
+  textarea {
+    width: 100%;
+    min-width: 0;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    color: var(--paper);
+    font-family: var(--body);
+    font-size: 0.95rem;
+    padding: 12px 14px;
+    transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease;
+  }
+
+  textarea { resize: vertical; line-height: 1.55; }
+
+  input::placeholder,
+  textarea::placeholder { color: var(--mist-dim); }
+
+  input:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 2px rgba(56, 216, 240, 0.25);
+  }
+
+  .checks {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px 16px;
+  }
+  @media (max-width: 680px) { .checks { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 420px) { .checks { grid-template-columns: 1fr; } }
+
+  .check { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+  .check input[type='checkbox'] {
+    appearance: none;
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border: 1px solid var(--mist-dim);
+    border-radius: 2px;
+    background: transparent;
+    cursor: pointer;
+    position: relative;
+    transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease;
+  }
+  .check input[type='checkbox']:checked {
+    background: var(--cyan);
+    border-color: var(--cyan);
+  }
+  .check input[type='checkbox']:checked::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 1px;
+    width: 5px;
+    height: 10px;
+    border: solid var(--ink);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .check input[type='checkbox']:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--cyan);
+  }
+  .check label { cursor: pointer; font-weight: 400; }
+
+  .submit-row { display: grid; gap: 14px; }
+
+  /* The one paper surface on the page: light means this is where you act. */
+  .submit { width: 100%; align-items: flex-start; }
+  .submit:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .status { margin: 0; font-size: 0.875rem; color: var(--mist-dim); min-height: 1.2em; }
+  .status.ok { color: var(--cyan); }
+  .status.bad { color: var(--gold); }
+
+  .foot {
+    position: relative;
+    z-index: 2;
+    margin: 22px 0 0;
+    font-size: 0.82rem;
+    color: var(--mist-dim);
+  }
+</style>
+
 <script is:inline>
-  const form = document.getElementById('req-form');
-  const statusEl = document.getElementById('form-status');
-  const submitButton = form?.querySelector('button[type="submit"]');
+  (function () {
+    var form = document.getElementById('req-form');
+    var statusEl = document.getElementById('form-status');
+    if (!form || !statusEl) return;
+    var button = form.querySelector('button[type="submit"]');
 
-  form?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!statusEl || !submitButton) return;
-    
-    statusEl.textContent = 'Submitting...';
-    submitButton.disabled = true;
-    submitButton.classList.add('opacity-70', 'cursor-not-allowed');
-    
-    try {
-      const resp = await fetch(form.action, { 
-        method: 'POST', 
-        body: new FormData(form) 
-      });
-      
-      const data = await resp.json().catch(() => ({}));
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      statusEl.className = 'status';
+      statusEl.textContent = 'Sending…';
+      if (button) button.disabled = true;
 
-      if (resp.ok && data.ok) {
-        statusEl.textContent = 'Thank you! We have received your submission and will be in touch shortly.';
-        statusEl.classList.remove('text-red-400');
-        statusEl.classList.add('text-green-400');
-        form.reset();
-      } else {
-        throw new Error(data?.error || 'An unknown error occurred.');
+      try {
+        var resp = await fetch(form.action, { method: 'POST', body: new FormData(form) });
+        var data = await resp.json().catch(function () {
+          return {};
+        });
+
+        if (resp.ok && data.ok) {
+          statusEl.className = 'status ok';
+          statusEl.textContent = 'Received. We reply within two business days.';
+          form.reset();
+        } else {
+          throw new Error(data && data.error ? data.error : 'Something went wrong at our end.');
+        }
+      } catch (err) {
+        statusEl.className = 'status bad';
+        statusEl.textContent =
+          'Could not send: ' + err.message + '. Email contact@additionplus.net instead.';
+      } finally {
+        if (button) button.disabled = false;
       }
-    } catch (error) {
-        statusEl.textContent = `Submission failed: ${error.message}`;
-        statusEl.classList.remove('text-green-400');
-        statusEl.classList.add('text-red-400');
-    } finally {
-        submitButton.disabled = false;
-        submitButton.classList.remove('opacity-70', 'cursor-not-allowed');
-    }
-  });
+    });
+  })();
 </script>
