@@ -39,10 +39,9 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 
     <!-- ============== FAVICON & THEME ============== -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
-    <link rel="manifest" href="/site.webmanifest">
+    {/* apple-touch-icon.png, favicon-32x32.png, favicon-16x16.png and
+        site.webmanifest were linked here but have never existed in public/,
+        so every page load fired four 404s. Only favicon.svg is real. */}
     <meta name="theme-color" content="#2563eb"> {/* Blue-600 */}
 
     <!-- ============== FONT IMPORTS ============== -->
