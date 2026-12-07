@@ -1,49 +1,135 @@
 ---
-import Layout from "../../layouts/Layout.astro";
-import Container from "../../components/Container.astro";
+import Layout from '../../layouts/Layout.astro';
+import Substrate from '../../components/Substrate.astro';
 import { getEntry } from 'astro:content';
-import { formatDate } from "../../utils";
-
-import "../../styles/global.css";
+import { formatDate } from '../../utils';
 
 const { slug } = Astro.params;
-
-if(slug === undefined) {
-  throw new Error('Slug is required');
-}
+if (slug === undefined) return Astro.redirect('/articles');
 
 const entry = await getEntry('blog', slug);
-
-if(entry === undefined) {
-  return Astro.redirect('/404');
-}
+if (entry === undefined) return Astro.redirect('/404');
 
 const { Content } = await entry.render();
 ---
 
-<Layout title="Welcome to My site">
-	<main class="space-y-40 mb-40 pt-24">
-	<Container>
-        <section class="bg-white">
-            <div class="gap-16 items-center py-8 px-4 mx-auto max-w-screen-xl lg:grid lg:grid-cols-1 lg:py-16 lg:px-6">
-                <div class="font-light text-gray-500 sm:text-lg">
-                    <a href="/articles" class="inline-flex items-center font-medium text-black hover:text-[#1E40AF] my-4">
-                      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" class="h-6 w-6">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16l-4-4m0 0l4-4m-4 4h18">
-                          </path>
-                      </svg>
-                      <span class="ml-1 font-bold text-lg">All Articles</span>
-                    </a>
-                    <h2 class="mb-4 text-4xl tracking-tight font-extrabold text-gray-900">{entry.data.title}</h2>
-                    <h3 class="text-lg mb-2">Written by {entry.data.author} on {formatDate(entry.data.pubDate)}</h3>
+<Layout title={`${entry.data.title} | Addition+`} description={entry.data.summary}>
+  {/* Lightest of the set: a reading page should stay cheap and quiet. */}
+  <Substrate pin={0} count={14000} />
 
-                    <img src={'/blog/' + entry.data.image} alt="Article Image" class="w-full h-auto rounded-xl my-6" />
-                    <div class="content">
-                      <Content/>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </Container>
-	</main>
+  <article class="wrap">
+    <a class="back" href="/articles">Back to writing</a>
+
+    <header>
+      <p class="kind">{entry.data.type}</p>
+      <h1>{entry.data.title}</h1>
+      <p class="meta">
+        {entry.data.author} · {formatDate(entry.data.pubDate)}
+      </p>
+    </header>
+
+    <img class="lead" src={`/blog/${entry.data.image}`} alt="" loading="lazy" />
+
+    <div class="content">
+      <Content />
+    </div>
+
+    <footer class="end">
+      <a class="act" href="/requestQuote">
+        <span class="act-name">Send a project brief</span>
+        <span class="act-note">We reply within two business days.</span>
+      </a>
+    </footer>
+  </article>
 </Layout>
+
+<style>
+  article {
+    position: relative;
+    z-index: 2;
+    max-width: 720px;
+    padding-block: clamp(48px, 9vh, 92px) 80px;
+  }
+
+  .back {
+    display: inline-block;
+    font-size: 0.86rem;
+    color: var(--mist-dim);
+    text-decoration: none;
+    margin-bottom: 30px;
+  }
+  .back:hover { color: var(--cyan); }
+
+  .kind {
+    font-family: var(--display);
+    font-stretch: 125%;
+    font-weight: 700;
+    font-size: 0.76rem;
+    letter-spacing: 0.04em;
+    color: var(--cyan);
+    margin: 0 0 10px;
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-stretch: 112%;
+    font-weight: 700;
+    font-size: clamp(1.9rem, 4.6vw, 3rem);
+    line-height: 1.04;
+    letter-spacing: -0.028em;
+    color: var(--paper);
+    margin: 0 0 12px;
+    text-wrap: balance;
+  }
+
+  .meta { margin: 0 0 30px; font-size: 0.86rem; color: var(--mist-dim); }
+
+  .lead {
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.04);
+    margin-bottom: 36px;
+  }
+
+  /* Reading column: generous leading, no card chrome. */
+  .content { color: var(--mist); font-size: 1.03rem; line-height: 1.72; }
+  .content :global(p) { margin: 0 0 1.25em; max-width: 68ch; }
+  .content :global(h2),
+  .content :global(h3) {
+    font-family: var(--display);
+    font-stretch: 112%;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--paper);
+    margin: 1.9em 0 0.6em;
+    line-height: 1.2;
+  }
+  .content :global(h2) { font-size: 1.5rem; }
+  .content :global(h3) { font-size: 1.2rem; }
+  .content :global(a) { color: var(--cyan); }
+  .content :global(ul),
+  .content :global(ol) { margin: 0 0 1.25em; padding-left: 1.3em; max-width: 68ch; }
+  .content :global(li) { margin-bottom: 0.45em; }
+  .content :global(img) { max-width: 100%; border-radius: 2px; margin: 1.5em 0; }
+  .content :global(blockquote) {
+    margin: 1.5em 0;
+    padding-left: 18px;
+    border-left: 2px solid var(--gold);
+    color: var(--paper);
+  }
+  .content :global(pre) {
+    overflow-x: auto;
+    background: rgba(8, 11, 24, 0.8);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    padding: 16px 18px;
+    margin: 1.5em 0;
+  }
+  .content :global(code) { font-family: var(--mono); font-size: 0.86em; }
+  .content :global(hr) { border: 0; border-top: 1px solid var(--rule); margin: 2.4em 0; }
+
+  .end { margin-top: 56px; padding-top: 32px; border-top: 1px solid var(--rule); max-width: 420px; }
+</style>

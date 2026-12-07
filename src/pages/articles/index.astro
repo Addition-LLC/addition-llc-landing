@@ -1,122 +1,240 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import Container from '../../components/Container.astro';
+import Substrate from '../../components/Substrate.astro';
+import { getCollection } from 'astro:content';
+import { formatDate } from '../../utils';
 
-// Mock data to demonstrate the design. You can replace this with your getCollection logic.
-const mockArticles = [
-  {
-    slug: 'ai-in-business-automation',
-    data: {
-      title: 'The Real-World Impact of AI in Business Automation',
-      description: 'Discover how AI is moving beyond hype to deliver tangible results in process automation, customer service, and data analytics.',
-      author: 'Goliath Oboyo',
-      pubDate: new Date('2025-10-04'),
-      image: 'https://placehold.co/800x400/1e293b/94a3b8?text=AI+Automation',
-      category: 'Artificial Intelligence'
-    }
-  },
-  {
-    slug: 'building-scalable-web-apps',
-    data: {
-      title: '5 Principles for Building Scalable Web Applications',
-      description: 'From microservices to database optimization, we explore the core principles that ensure your application can handle growth.',
-      author: 'Biniyam Ajaw',
-      pubDate: new Date('2025-09-22'),
-      image: 'https://placehold.co/600x400/1e293b/94a3b8?text=Scalable+Apps',
-      category: 'Web Development'
-    }
-  },
-  {
-    slug: 'devops-culture',
-    data: {
-      title: 'Why a DevOps Culture is Crucial for Modern Tech Teams',
-      description: 'It\'s more than just tools. We break down the cultural shifts required to successfully implement DevOps and accelerate delivery.',
-      author: 'Devin Wise',
-      pubDate: new Date('2025-09-15'),
-      image: 'https://placehold.co/600x400/1e293b/94a3b8?text=DevOps+Culture',
-      category: 'Cloud & Infrastructure'
-    }
-  },
-];
+/* Real posts from the content collection.
+   This page previously rendered a hardcoded mockArticles array with invented
+   authors and placeholder images, whose slugs matched no real post — so every
+   link on it returned 404 and the five actual posts were unreachable. */
+const posts = (await getCollection('blog')).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
 
-const featuredArticle = mockArticles[0];
-const otherArticles = mockArticles.slice(1);
+const featured = posts[0];
+const rest = posts.slice(1);
 ---
 
-<Layout title="Addition+ | Blog">
-  <main style="font-family: 'Space Grotesk', sans-serif;">
-    <Container>
-      <div class="py-16 px-4 mx-auto max-w-screen-xl lg:py-24 lg:px-6">
-        
-        <!-- Header Section -->
-        <div class="mx-auto max-w-screen-md text-center lg:mb-16 mb-8">
-          <h2 class="mb-4 text-4xl lg:text-5xl tracking-tight font-extrabold text-slate-900 dark:text-white">Our Blog</h2>
-          <p class="font-light text-slate-500 sm:text-xl dark:text-slate-400">Insights on AI, software development, and the future of technology from the Addition+ team.</p>
-        </div>
+<Layout
+  title="Addition+ | Writing"
+  description="Notes on AI, software delivery and infrastructure from the Addition+ team."
+>
+  <Substrate pin={0} count={24000} />
 
-        <div class="grid lg:grid-cols-12 gap-8">
-          <!-- Main Content: Articles -->
-          <div class="lg:col-span-8">
-            <!-- Featured Article -->
-            <a href={`/articles/${featuredArticle.slug}`} class="group block mb-8">
-              <div class="overflow-hidden rounded-lg shadow-lg">
-                <img src={featuredArticle.data.image} alt={`Image for ${featuredArticle.data.title}`} class="w-full h-auto object-cover transition-transform duration-300 group-hover:scale-105" />
-              </div>
-              <p class="text-blue-600 dark:text-blue-400 font-semibold text-sm mt-4">{featuredArticle.data.category}</p>
-              <h3 class="mt-2 text-2xl font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{featuredArticle.data.title}</h3>
-              <p class="mt-2 text-slate-600 dark:text-slate-400">{featuredArticle.data.description}</p>
-              <div class="mt-3 text-sm text-slate-500 dark:text-slate-500">{featuredArticle.data.author} &bull; {featuredArticle.data.pubDate.toDateString()}</div>
-            </a>
-            
-            <hr class="border-slate-200 dark:border-slate-700 my-8"/>
+  <header class="hero wrap">
+    <h1>Writing.</h1>
+    <p class="lede">
+      Notes on what we are building and what we learned doing it. No cadence, no
+      filler — posts appear when there is something worth saying.
+    </p>
+  </header>
 
-            <!-- Other Articles Grid -->
-            <div class="grid gap-8 sm:grid-cols-2">
-              {otherArticles.map(article => (
-                <a href={`/articles/${article.slug}`} class="group block">
-                  <div class="overflow-hidden rounded-lg shadow-lg">
-                    <img src={article.data.image} alt={`Image for ${article.data.title}`} class="w-full h-auto object-cover transition-transform duration-300 group-hover:scale-105" />
-                  </div>
-                  <p class="text-blue-600 dark:text-blue-400 font-semibold text-sm mt-4">{article.data.category}</p>
-                  <h4 class="mt-1 text-lg font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{article.data.title}</h4>
-                  <div class="mt-2 text-sm text-slate-500 dark:text-slate-500">{article.data.author} &bull; {article.data.pubDate.toDateString()}</div>
-                </a>
-              ))}
-            </div>
+  <main class="wrap">
+    <div class="search-row">
+      <label for="q" class="sr-only">Search articles</label>
+      <input
+        type="search"
+        id="q"
+        placeholder="Search these posts…"
+        autocomplete="off"
+        aria-describedby="search-count"
+      />
+      <p id="search-count" class="count" role="status" aria-live="polite"></p>
+    </div>
+
+    {posts.length === 0 && <p class="empty">No posts yet. The first one is being written.</p>}
+
+    {
+      featured && (
+        <a
+          class="featured"
+          href={`/articles/${featured.slug}`}
+          data-post
+          data-title={featured.data.title}
+        >
+          <img src={`/blog/${featured.data.image}`} alt="" loading="lazy" />
+          <div class="feat-body">
+            <p class="kind">{featured.data.type}</p>
+            <h2>{featured.data.title}</h2>
+            <p class="summary">{featured.data.summary}</p>
+            <p class="meta">
+              {featured.data.author} · {formatDate(featured.data.pubDate)}
+            </p>
           </div>
+        </a>
+      )
+    }
 
-          <!-- Sidebar -->
-          <aside class="lg:col-span-4 space-y-8">
-            <!-- Search Bar -->
-            <div class="p-6 rounded-lg bg-slate-100 dark:bg-slate-800">
-              <h4 class="font-bold text-lg text-slate-900 dark:text-white mb-3">Search</h4>
-              <form class="relative">
-                <input type="search" placeholder="Search articles..." class="w-full rounded-md border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-slate-100 focus:ring-blue-500 focus:border-blue-500" />
-                <button type="submit" class="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-slate-500 hover:text-blue-600">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
-                </button>
-              </form>
-            </div>
-
-            <!-- Social Links -->
-            <div class="p-6 rounded-lg bg-slate-100 dark:bg-slate-800">
-              <h4 class="font-bold text-lg text-slate-900 dark:text-white mb-4">Follow Us</h4>
-              <div class="flex space-x-4">
-                {/* Replace # with your actual social media links */}
-                <a href="#" class="text-slate-500 hover:text-blue-600 dark:hover:text-blue-400">
-                  <span class="sr-only">LinkedIn</span>
-                  <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
-                </a>
-                <a href="#" class="text-slate-500 hover:text-blue-600 dark:hover:text-blue-400">
-                   <span class="sr-only">Twitter</span>
-                   <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616v.064c0 2.298 1.634 4.212 3.793 4.649-.562.152-1.158.23-1.778.23-.304 0-.6-.028-.888-.083.623 1.884 2.433 3.267 4.573 3.305-1.625 1.272-3.673 2.03-5.902 2.03-.384 0-.76-.024-1.135-.067 2.099 1.353 4.604 2.148 7.29 2.148 8.568 0 13.255-7.098 13.255-13.254 0-.202-.005-.403-.014-.602.91-.658 1.7-1.477 2.323-2.41z"/></svg>
-                </a>
-              </div>
-            </div>
-          </aside>
-        </div>
-
-      </div>
-    </Container>
+    <ul class="list">
+      {
+        rest.map((p) => (
+          <li data-post data-title={p.data.title}>
+            <a href={`/articles/${p.slug}`}>
+              <p class="kind">{p.data.type}</p>
+              <h3>{p.data.title}</h3>
+              <p class="summary">{p.data.summary}</p>
+              <p class="meta">
+                {p.data.author} · {formatDate(p.data.pubDate)}
+              </p>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
   </main>
 </Layout>
+
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .hero { position: relative; z-index: 2; padding-block: clamp(60px, 11vh, 118px) 24px; }
+
+  h1 {
+    font-family: var(--display);
+    font-stretch: 125%;
+    font-weight: 800;
+    font-size: clamp(2.4rem, 7vw, 4.6rem);
+    line-height: 0.95;
+    letter-spacing: -0.035em;
+    color: var(--paper);
+    margin: 0 0 20px;
+  }
+
+  .lede { font-size: 1.05rem; line-height: 1.55; color: var(--mist); max-width: 54ch; margin: 0; }
+
+  main { position: relative; z-index: 2; padding-bottom: 80px; }
+
+  .search-row { margin-bottom: 34px; display: grid; gap: 8px; max-width: 420px; }
+
+  #q {
+    width: 100%;
+    min-width: 0;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    color: var(--paper);
+    font-family: var(--body);
+    font-size: 0.95rem;
+    padding: 11px 14px;
+  }
+  #q::placeholder { color: var(--mist-dim); }
+  #q:focus {
+    outline: none;
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 2px rgba(56, 216, 240, 0.25);
+  }
+
+  .count { margin: 0; font-size: 0.82rem; color: var(--mist-dim); min-height: 1.1em; }
+
+  .featured {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+    text-decoration: none;
+    padding-block: 28px;
+    border-top: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .featured[hidden] { display: none; }
+  @media (max-width: 760px) { .featured { grid-template-columns: 1fr; gap: 18px; } }
+
+  .featured img {
+    width: 100%;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  .feat-body { min-width: 0; }
+
+  .kind {
+    font-family: var(--display);
+    font-stretch: 125%;
+    font-weight: 700;
+    font-size: 0.76rem;
+    letter-spacing: 0.04em;
+    color: var(--cyan);
+    margin: 0 0 8px;
+  }
+
+  .featured h2 {
+    font-family: var(--display);
+    font-stretch: 112%;
+    font-weight: 700;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+    color: var(--paper);
+    margin: 0 0 10px;
+    text-wrap: balance;
+  }
+
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li { border-bottom: 1px solid var(--rule); }
+  .list li[hidden] { display: none; }
+  .list a { display: block; padding-block: 24px; text-decoration: none; }
+  .list h3 {
+    font-family: var(--display);
+    font-stretch: 112%;
+    font-weight: 700;
+    font-size: 1.22rem;
+    letter-spacing: -0.02em;
+    color: var(--paper);
+    margin: 0 0 8px;
+  }
+
+  .summary { margin: 0 0 10px; font-size: 0.95rem; color: var(--mist); max-width: 66ch; }
+  .meta { margin: 0; font-size: 0.82rem; color: var(--mist-dim); }
+
+  .featured:hover h2,
+  .list a:hover h3 { color: var(--cyan); }
+  .featured:focus-visible,
+  .list a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+
+  .empty { color: var(--mist-dim); padding-block: 40px; }
+</style>
+
+<script is:inline>
+  (function () {
+    var input = document.getElementById('q');
+    var count = document.getElementById('search-count');
+    if (!input || !count) return;
+    var items = Array.prototype.slice.call(document.querySelectorAll('[data-post]'));
+
+    input.addEventListener('input', function () {
+      var raw = input.value.trim();
+      var q = raw.toLowerCase();
+
+      if (!q) {
+        items.forEach(function (el) { el.hidden = false; });
+        count.textContent = '';
+        return;
+      }
+
+      var shown = 0;
+      items.forEach(function (el) {
+        var hit = (el.getAttribute('data-title') || '').toLowerCase().indexOf(q) !== -1;
+        el.hidden = !hit;
+        if (hit) shown++;
+      });
+
+      count.textContent = shown === 0
+        ? 'No posts match "' + raw + '".'
+        : shown + ' of ' + items.length + ' posts';
+    });
+  })();
+</script>

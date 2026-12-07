@@ -1,24 +1,83 @@
 ---
-import Container from "../components/Container.astro"
 import Layout from '../layouts/Layout.astro';
+import Substrate from '../components/Substrate.astro';
 ---
 
-<Layout title="Welcome to My site">
-	<main class="space-y-20">
-		<Container>
-            <div class="relative flex flex-col-reverse items-center justify-center md:flex-row" id="hero">
-                <div class="row items-center py-5 md:pb-20 md:pt-10">
-                    <div class="justify-center flex py-5">
-                        <img src="/404.svg" width="50%" alt="Hero"/>
-                    </div>
-                    <div class="text-center space-y-10">
-                        <h2 class="text-2xl font-medium leading-none md:text-4xl">Sorry, we couldn't find the page you were looking for</h2>
-                        <a class="px-9 py-5 bg-zinc-900 hover:bg-white text-white hover:text-black border rounded-2xl justify-items-center md:justify-items-start gap-2.5 inline-flex" rel="noopener noreferrer"  href="./" target="_blank">
-                            <h2 class="text-center text-xl font-normal leading-7">Go Back Home</h2>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </Container>
-	</main>
+<Layout
+  title="Page not found | Addition+"
+  description="That page does not exist. Here is where to go instead."
+>
+  <Substrate pin={3} count={20000} />
+
+  <main class="wrap">
+    <p class="code">404</p>
+    <h1>That page does not exist.</h1>
+    <p class="lede">
+      It may have moved. Case studies and the team now live on the about page,
+      and everything we build is listed on the homepage.
+    </p>
+
+    <div class="acts">
+      <a class="act" href="/">
+        <span class="act-name">Go to the homepage</span>
+        <span class="act-note">What we build, and four ways to reach us.</span>
+      </a>
+      <a class="act" href="/articles">
+        <span class="act-name">Read the writing</span>
+        <span class="act-note">Notes on what we built and what we learned.</span>
+      </a>
+    </div>
+
+    <p class="foot">
+      If you followed a link from somewhere on this site, tell us at
+      <span class="mail">contact@additionplus.net</span> and we will fix it.
+    </p>
+  </main>
 </Layout>
+
+<style>
+  main {
+    position: relative;
+    z-index: 2;
+    padding-block: clamp(80px, 16vh, 170px) 100px;
+    max-width: 680px;
+  }
+
+  .code {
+    font-family: var(--mono);
+    font-size: 0.86rem;
+    color: var(--gold);
+    margin: 0 0 16px;
+    letter-spacing: 0.08em;
+  }
+
+  h1 {
+    font-family: var(--display);
+    font-stretch: 125%;
+    font-weight: 800;
+    font-size: clamp(2.2rem, 6vw, 3.8rem);
+    line-height: 1;
+    letter-spacing: -0.032em;
+    color: var(--paper);
+    margin: 0 0 20px;
+    text-wrap: balance;
+  }
+
+  .lede {
+    font-size: 1.04rem;
+    line-height: 1.55;
+    color: var(--mist);
+    max-width: 52ch;
+    margin: 0 0 34px;
+  }
+
+  .acts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 620px) { .acts { grid-template-columns: 1fr; } }
+
+  .foot { margin: 30px 0 0; font-size: 0.86rem; color: var(--mist-dim); max-width: 56ch; }
+  .mail { font-family: var(--mono); color: var(--mist); user-select: all; }
+</style>

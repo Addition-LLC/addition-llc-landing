@@ -1,18 +1,32 @@
 ---
 /**
- * The substrate: one fixed WebGL field behind the whole document.
+ * The substrate: one fixed WebGL field behind the document.
  *
- * Scroll drives a camera through five stations, and the field reorganises into
- * the shape of each one: core, network, city, device, globe.
+ * On the homepage, scroll drives a camera through five stations and the field
+ * reorganises into each shape: core, network, city, device, globe.
  *
- * It is decorative. Every word on the page lives in real DOM above it, so the
+ * Secondary pages pin a single shape and use fewer points — there the field is
+ * atmosphere rather than the argument, and those pages should stay cheap.
+ *
+ * It is decorative throughout. Every word lives in real DOM above it, so the
  * document reads identically to a crawler, to an AI agent, and to anyone whose
  * browser never starts the canvas at all.
  */
+interface Props {
+  /** Pin one shape: 0 core, 1 network, 2 city, 3 device, 4 globe. Omit for the scroll story. */
+  pin?: 0 | 1 | 2 | 3 | 4;
+  /** Point budget. Secondary pages should ask for less. */
+  count?: number;
+}
+const { pin, count } = Astro.props;
 ---
 
 <div id="ground" aria-hidden="true"></div>
-<canvas id="substrate" aria-hidden="true"></canvas>
+<canvas
+  id="substrate"
+  aria-hidden="true"
+  data-pin={pin === undefined ? undefined : String(pin)}
+  data-count={count === undefined ? undefined : String(count)}></canvas>
 
 <style>
   /* z-index 0, never negative: body has an opaque background, and a negative
@@ -112,8 +126,14 @@
       return;
     }
 
+    // A pinned page shows one shape and never listens to scroll.
+    const pinAttr = cv.dataset.pin;
+    const PIN = pinAttr === undefined ? null : Number(pinAttr);
+    const asked = Number(cv.dataset.count) || 0;
+
     let isSmall = window.matchMedia('(max-width: 820px)').matches;
-    const COUNT = lowEnd() || isSmall ? 14000 : 46000;
+    const full = lowEnd() || isSmall ? 14000 : 46000;
+    const COUNT = asked ? Math.min(asked, full) : full;
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isSmall ? 1.5 : 2));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
@@ -466,7 +486,7 @@
     const CAMY = [0.0, 0.6, 5.2, 0.4, 1.4];
     const CAMZ = [26.0, 25.0, 20.5, 24.0, 25.0];
 
-    let prog = 0;
+    let prog = PIN ?? 0;
     let progVel = 0;
     let intro = 0;
     let push = 0;
@@ -516,11 +536,14 @@
       const t = (now - started) / 1000;
       uniforms.uTime.value = t;
 
-      intro += (1 - intro) * 0.028;
+      // The homepage earns a slow, deliberate assembly — it is the opening
+      // move. A pinned secondary page should just be there: settle quickly so
+      // the background is not still arriving while someone reads.
+      intro += (1 - intro) * (PIN !== null ? 0.085 : 0.028);
       uniforms.uIntro.value = intro;
 
       // damped spring: stations overshoot a touch, then settle
-      const tp = Math.min(targetProgress(), 4);
+      const tp = PIN !== null ? PIN : Math.min(targetProgress(), 4);
       progVel += (tp - prog) * 0.055;
       progVel *= 0.8;
       prog += progVel;
